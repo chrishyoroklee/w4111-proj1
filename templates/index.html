@@ -8,7 +8,7 @@
 
 
 <body>
-  <h1>Some famous Computer Scientists</h1>
+  <h1>Song database</h1>
   <div>{{data}}</div>
 
   <div>
@@ -19,8 +19,16 @@
 
 <p><a href="another">Go to the other page</a></p>
 
+<form method="GET" action="">
+  <p>Look up a song by name <input type="text" name="name"> <input type="submit" value="Find"></p>
+</form>
+
+<form method="GET" action="">
+  <p>Look up a song by artist<input type="text" name="name"> <input type="submit" value="Find"></p>
+</form>
+
 <form method="POST" action="/add">
-<p>Name of new computer scientist: <input type="text" name="name"> <input type="submit" value="Add"></p>
+<p>Add new song <input type="text" name="name"> <input type="submit" value="Add"></p>
 </form>
 
 </body>
