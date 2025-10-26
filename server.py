@@ -115,10 +115,6 @@ def index():
 	# DEBUG: this is debugging code to see what request looks like
 	print(request.args)
 
-
-	#
-	# example of a database query
-	#
 	cursor = g.conn.execute(text('SELECT title FROM songs'))
 	songs = [row[0] for row in cursor]
 	cursor.close()
