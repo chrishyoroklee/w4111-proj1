@@ -173,6 +173,12 @@ def index():
 def another():
 	return render_template("another.html")
 
+@app.route('/get_all', methods=['GET'])
+def get_all():
+	cursor = g.conn.execute(text('SELECT title FROM songs'))
+	songs = [row[0] for row in cursor]
+	cursor.close()
+	return "<br>".join(songs)
 
 # Example of adding new data to the database
 @app.route('/add', methods=['POST'])
