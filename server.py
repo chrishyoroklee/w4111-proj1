@@ -115,8 +115,18 @@ def index():
 	# DEBUG: this is debugging code to see what request looks like
 	print(request.args)
 
-	cursor = g.conn.execute(text('SELECT title FROM songs'))
-	songs = [row[0] for row in cursor]
+
+	#
+	# example of a database query
+	#
+	query1 = """
+		SELECT s.title, a.name 
+		FROM songs s 
+		JOIN artists a ON s.artist_id = a.artist_id
+		ORDER BY s.title
+	"""
+	cursor = g.conn.execute(text(query1))
+	songs = [{"title": row[0], "artist": row[1]} for row in cursor]
 	cursor.close()
 
 	context = {
