@@ -12,7 +12,7 @@ import os
 # accessible as a variable in index.html:
 from sqlalchemy import *
 from sqlalchemy.pool import NullPool
-from flask import Flask, request, render_template, g, redirect, Response, abort
+from flask import Flask, request, render_template, g, redirect, Response, abort, jsonify
 
 tmpl_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates')
 app = Flask(__name__, template_folder=tmpl_dir)
@@ -119,42 +119,13 @@ def index():
 	#
 	# example of a database query
 	#
-	select_query = "SELECT name from test"
-	cursor = g.conn.execute(text(select_query))
-	names = []
-	for result in cursor:
-		names.append(result[0])
+	cursor = g.conn.execute(text('SELECT title FROM songs'))
+	songs = [row[0] for row in cursor]
 	cursor.close()
 
-	#
-	# Flask uses Jinja templates, which is an extension to HTML where you can
-	# pass data to a template and dynamically generate HTML based on the data
-	# (you can think of it as simple PHP)
-	# documentation: https://realpython.com/primer-on-jinja-templating/
-	#
-	# You can see an example template in templates/index.html
-	#
-	# context are the variables that are passed to the template.
-	# for example, "data" key in the context variable defined below will be 
-	# accessible as a variable in index.html:
-	#
-	#     # will print: [u'grace hopper', u'alan turing', u'ada lovelace']
-	#     <div>{{data}}</div>
-	#     
-	#     # creates a <div> tag for each element in data
-	#     # will print: 
-	#     #
-	#     #   <div>grace hopper</div>
-	#     #   <div>alan turing</div>
-	#     #   <div>ada lovelace</div>
-	#     #
-	#     {% for n in data %}
-	#     <div>{{n}}</div>
-	#     {% endfor %}
-	#
-	context = dict(data = names)
-
-
+	context = {
+		"songs": songs
+	}
 	#
 	# render_template looks in the templates/ folder for files.
 	# for example, the below file reads template/index.html
@@ -169,16 +140,16 @@ def index():
 # Notice that the function name is another() rather than index()
 # The functions for each app.route need to have different names
 #
-@app.route('/another')
-def another():
-	return render_template("another.html")
+# @app.route('/another')
+# def another():
+# 	return render_template("another.html")
 
-@app.route('/get_all', methods=['GET'])
-def get_all():
-	cursor = g.conn.execute(text('SELECT title FROM songs'))
-	songs = [row[0] for row in cursor]
-	cursor.close()
-	return "<br>".join(songs)
+# @app.route('/get_all', methods=['GET'])
+# def get_all():
+# 	cursor = g.conn.execute(text('SELECT title FROM songs'))
+# 	songs = [row[0] for row in cursor]
+# 	cursor.close()
+# 	return jsonify({"songs": songs})
 
 # Example of adding new data to the database
 @app.route('/add', methods=['POST'])
