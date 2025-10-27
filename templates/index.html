@@ -7,10 +7,24 @@
 
 <body>
   <div class="title1">Song Database</div>
-  <div class="title2">All Songs</div>
-  <div>
-    {% for title in songs %}
-      <div>{{ title }}</div>
+
+  <div id="section1">
+    <div class="title2">All Songs</div>
+  </div>
+  
+  <div id="search-bar">
+    <form method="GET" action="">
+      <input type="text" name="query" placeholder="Search songs..." class="search-input">
+      <input type="submit" value="Search" class="search-btn">
+    </form>
+  </div>
+
+  <div class="song-list">
+    {% for song in songs %}
+      <div class="song-item">
+        <span class="song-info">{{ song.title }} — {{ song.artist }} - {{ song.album }}</span>
+        <button type="button" class="song-btn">Add</button>
+      </div>
     {% endfor %}
   </div>
 

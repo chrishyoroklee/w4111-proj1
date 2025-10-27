@@ -13,3 +13,50 @@
 p {
     font-size: 15px;
 }
+
+#section1 {
+    margin: 10px;
+}
+
+#search-bar {
+    margin: 5px;
+}
+
+.song-list {
+    max-height: 300px;
+    overflow-y: scroll;
+    border: 1px solid #ccc;
+    padding: 5px;
+}
+
+.song-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    padding: 2px 5px;
+    border-bottom: 1px solid #eee;
+}
+
+.song-info {
+    font-size: 14pt;
+}
+
+.song-btn {
+    padding: 2px 8px;
+    cursor: pointer;
+}
+
+.search-input {
+    width: 70%;
+    padding: 5px 10px;
+    margin-bottom: 10px;
+    font-size: 14pt;
+}
+
+.search-btn {
+    padding: 5px 15px;
+    font-size: 14pt;
+    cursor: pointer;
+    margin-left: 5px;
+}

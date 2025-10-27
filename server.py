@@ -120,13 +120,14 @@ def index():
 	# example of a database query
 	#
 	query1 = """
-		SELECT s.title, a.name 
+		SELECT s.title, ar.name, al.album_name
 		FROM songs s 
-		JOIN artists a ON s.artist_id = a.artist_id
+		JOIN artists ar ON s.artist_id = ar.artist_id
+		JOIN albums al ON s.album_id = al.album_id
 		ORDER BY s.title
 	"""
 	cursor = g.conn.execute(text(query1))
-	songs = [{"title": row[0], "artist": row[1]} for row in cursor]
+	songs = [{"title": row[0], "artist": row[1], "album": row[2]} for row in cursor]
 	cursor.close()
 
 	context = {
