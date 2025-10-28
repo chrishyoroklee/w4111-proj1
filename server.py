@@ -12,11 +12,13 @@ import os
 # accessible as a variable in index.html:
 from sqlalchemy import *
 from sqlalchemy.pool import NullPool
-from flask import Flask, request, render_template, g, redirect, Response, abort, jsonify
+from flask import Flask, request, render_template, g, redirect, Response, abort, jsonify, session
 
 tmpl_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates')
 app = Flask(__name__, template_folder=tmpl_dir)
 
+# Needed for sessions
+app.secret_key = "secret_key" 
 
 #
 # The following is a dummy URI that does not connect to a valid database. You will need to modify it to connect to your Part 2 database in order to use the data.
@@ -115,10 +117,6 @@ def index():
 	# DEBUG: this is debugging code to see what request looks like
 	print(request.args)
 
-
-	#
-	# example of a database query
-	#
 	query1 = """
 		SELECT s.title, ar.name, al.album_name
 		FROM songs s 
@@ -159,6 +157,36 @@ def add():
 	g.conn.commit()
 	return redirect('/')
 
+# User log in
+@app.route("/login", methods=["POST"])
+def login():
+    username = request.form["username"]
+
+    cursor = g.conn.execute(
+        text("SELECT user_id FROM users WHERE username = :username"),
+        {"username": username}
+    )
+    user = cursor.fetchone()
+    cursor.close()
+
+    if user:
+        session["user_id"] = user[0]
+        session["username"] = username
+
+        cursor = g.conn.execute(text("""
+            SELECT s.title, ar.name AS artist, al.album_name AS album
+            FROM songs s
+            JOIN artists ar ON s.artist_id = ar.artist_id
+            JOIN albums al ON s.album_id = al.album_id
+            ORDER BY s.title
+        """))
+        songs = [{"title": row[0], "artist": row[1], "album": row[2]} for row in cursor]
+        cursor.close()
+
+        return render_template("index.html", songs=songs, username=session["username"])
+    else:
+        return "User not found. Please sign up first.", 404
+
 # User sign up
 @app.route("/signup", methods=["POST"])
 def signup():
@@ -185,14 +213,6 @@ def users():
     users_list = [dict(row) for row in cursor]
     cursor.close()
     return render_template("users.html", users_list=users_list)
-
-@app.route('/login')
-def login():
-	abort(401)
-	# Your IDE may highlight this as a problem - because no such function exists (intentionally).
-	# This code is never executed because of abort().
-	this_is_never_executed()
-
 
 if __name__ == "__main__":
 	import click
