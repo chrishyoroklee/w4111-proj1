@@ -41,24 +41,24 @@ DATABASEURI = f"postgresql://{DATABASE_USERNAME}:{DATABASE_PASSWRD}@{DATABASE_HO
 #
 # This line creates a database engine that knows how to connect to the URI above.
 #
-engine = create_engine(DATABASEURI)
+engine = create_engine(DATABASEURI, poolclass=NullPool)
 
 #
 # Example of running queries in your database
 # Note that this will probably not work if you already have a table named 'test' in your database, containing meaningful data. This is only an example showing you how to run queries in your database using SQLAlchemy.
 #
-with engine.connect() as conn:
-    create_table_command = """
-    CREATE TABLE IF NOT EXISTS test (
-        id serial,
-        name text
-    )
-    """
-    res = conn.execute(text(create_table_command))
-    insert_table_command = """INSERT INTO test(name) VALUES ('grace hopper'), ('alan turing'), ('ada lovelace')"""
-    res = conn.execute(text(insert_table_command))
-    # you need to commit for create, insert, update queries to reflect
-    conn.commit()
+# with engine.connect() as conn:
+#     create_table_command = """
+#     CREATE TABLE IF NOT EXISTS test (
+#         id serial,
+#         name text
+#     )
+#     """
+#     res = conn.execute(text(create_table_command))
+#     insert_table_command = """INSERT INTO test(name) VALUES ('grace hopper'), ('alan turing'), ('ada lovelace')"""
+#     res = conn.execute(text(insert_table_command))
+#     # you need to commit for create, insert, update queries to reflect
+#     conn.commit()
 
 
 @app.before_request
@@ -178,98 +178,125 @@ def add():
     g.conn.commit()
     return redirect('/')
 
+
 # User log in
 @app.route("/login", methods=["POST"])
 def login():
-    username = request.form["username"]
+    try:
+        username = request.form.get("username", "").strip()
 
-    cursor = g.conn.execute(
-        text("SELECT user_id FROM users WHERE username = :username"),
-        {"username": username}
-    )
-    user = cursor.fetchone()
-    cursor.close()
+        if not username:
+            return "Username required", 400
 
-    if user:
-        session["user_id"] = user[0]
-        session["username"] = username
+        print(f"Login attempt for: {username}")
 
-        cursor = g.conn.execute(text("""
-            SELECT s.title, ar.name AS artist, al.album_name AS album
-            FROM songs s
-            JOIN artists ar ON s.artist_id = ar.artist_id
-            JOIN albums al ON s.album_id = al.album_id
-            ORDER BY s.title
-        """))
-        songs = [{"title": row[0], "artist": row[1], "album": row[2]} for row in cursor]
+        # Use a fresh connection for this query to avoid lock issues
+        cursor = g.conn.execute(
+            text("SELECT user_id FROM users WHERE username = :username"),
+            {"username": username}
+        )
+        user = cursor.fetchone()
         cursor.close()
+        
+        # Commit the read transaction to release any locks
+        g.conn.commit()
 
-        return redirect("/")
-    else:
-        return "User not found. Please sign up first.", 404
+        if user:
+            session["user_id"] = user[0]
+            session["username"] = username
+            print(f"Login successful for: {username}")
+            return redirect("/")
+        else:
+            print(f"User not found: {username}")
+            return "User not found. Please sign up first.", 404
+            
+    except Exception as e:
+        print(f"Login error: {e}")
+        import traceback
+        traceback.print_exc()
+        # Rollback on error
+        try:
+            g.conn.rollback()
+        except:
+            pass
+        return f"Login error: {str(e)}", 500
 
 # User log out
 @app.route("/logout")
 def logout():
-    session.clear()  # remove all session data
-
-    # Fetch songs again to render the same index.html page
-    cursor = g.conn.execute(text("""
-        SELECT s.title, ar.name AS artist, al.album_name AS album
-        FROM songs s
-        JOIN artists ar ON s.artist_id = ar.artist_id
-        JOIN albums al ON s.album_id = al.album_id
-        ORDER BY s.title
-    """))
-    songs = [{"title": row[0], "artist": row[1], "album": row[2]} for row in cursor]
-    cursor.close()
-
-    return render_template("index.html", songs=songs)
+    session.clear()
+    return redirect("/")
 
 # User sign up
 @app.route("/signup", methods=["POST"])
 def signup():
-    username = request.form["username"]
-    location = request.form["location"]
-    subscription = "Free"
+    try:
+        username = request.form.get("username", "").strip()
+        location = request.form.get("location", "").strip()
+        
+        if not username:
+            return "Username is required", 400
+        
+        subscription = "Free"
 
-    g.conn.execute(text("""
-        INSERT INTO users (username, join_date, location, pfp_url, subscription_type, status)
-        VALUES (:username, CURRENT_DATE, :location, NULL, :subscription, TRUE)
-    """), {"username": username, "location": location, "subscription": subscription})
-    g.conn.commit()
+        print(f"Signup attempt for: {username}")
 
-    # Fetch updated list of users and render the same page
-    cursor = g.conn.execute(text("SELECT username, join_date, location FROM users")).mappings()
-    users_list = [dict(row) for row in cursor]
-    cursor.close()
-
-    return render_template("users.html", users_list=users_list)
+        g.conn.execute(text("""
+            INSERT INTO users (username, join_date, location, pfp_url, subscription_type, status)
+            VALUES (:username, CURRENT_DATE, :location, NULL, :subscription, TRUE)
+        """), {"username": username, "location": location, "subscription": subscription})
+        g.conn.commit()
+        
+        print(f"Signup successful for: {username}")
+        return redirect("/users")
+        
+    except Exception as e:
+        print(f"Signup error: {e}")
+        import traceback
+        traceback.print_exc()
+        try:
+            g.conn.rollback()
+        except:
+            pass
+        return f"Error creating user: {str(e)}", 500
 
 @app.route("/users")
 def users():
-    cursor = g.conn.execute(text("SELECT username, join_date, location FROM users")).mappings()
-    users_list = [dict(row) for row in cursor]
-    cursor.close()
-    return render_template("users.html", users_list=users_list)
+    try:
+        cursor = g.conn.execute(text("SELECT username, join_date, location FROM users")).mappings()
+        users_list = [dict(row) for row in cursor]
+        cursor.close()
+        return render_template("users.html", users_list=users_list)
+    except Exception as e:
+        print(f"Users error: {e}")
+        return f"Error loading users: {str(e)}", 500
 
 # Create Playlist
 @app.route("/create_playlist", methods=["POST"])
 def create_playlist():
-    if "user_id" not in session:
-        return abort(403)
+    try:
+        if "user_id" not in session:
+            return "Must be logged in", 403
 
-    user_id = session["user_id"]
-    description = request.form.get("description", "").strip()
-    is_public = bool(request.form.get("is_public"))
+        user_id = session["user_id"]
+        description = request.form.get("description", "").strip()
+        is_public = request.form.get("is_public") == "on"
 
-    g.conn.execute(text("""
-        INSERT INTO playlists (user_id, date_created, description, is_public)
-        VALUES (:uid, CURRENT_DATE, :desc, :is_public)
-    """), {"uid": user_id, "desc": description or None, "is_public": is_public})
-    g.conn.commit()
+        g.conn.execute(text("""
+            INSERT INTO playlists (user_id, date_created, description, is_public)
+            VALUES (:uid, CURRENT_DATE, :desc, :is_public)
+        """), {"uid": user_id, "desc": description or None, "is_public": is_public})
+        g.conn.commit()
 
-    return ("Playlist created successfully!", 200)
+        return redirect("/")
+        
+    except Exception as e:
+        print(f"Create playlist error: {e}")
+        try:
+            g.conn.rollback()
+        except:
+            pass
+        return f"Error creating playlist: {str(e)}", 500
 
 if __name__ == "__main__":
     import click
