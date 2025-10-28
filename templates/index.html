@@ -3,6 +3,7 @@
   <head>
     <title>Song Database</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
   </head>
 
 <body>
@@ -44,13 +45,53 @@
     </form>
   </div>
 
+</br>
+
   <div class="song-list">
     {% for song in songs %}
       <div class="song-item">
         <span class="song-info">{{ song.title }} — {{ song.artist }} - {{ song.album }}</span>
-        <button type="button" class="song-btn">Add</button>
+        <button type="button" class="song-btn">Add to playlist</button>
       </div>
     {% endfor %}
+  </div>
+
+</br>
+
+  <div id="alerts">
+    {% if alert_message %}
+    <script>
+      alert("{{ alert_message }}");
+    </script>
+    {% endif %}
+  </div>
+
+  <div id="playlist">
+    <h2>Your Playlists</h2>
+     <!-- Create playlists-->
+    {% if session.user_id %}
+    <form id="create-playlist-form">
+      <input type="text" name="description" placeholder="New playlist name">
+      <label><input type="checkbox" name="is_public"> public</label>
+      <input type="submit" value="Create Playlist">
+    </form>
+    {% endif %}
+ <!-- Display user's playlists-->
+  <!-- <ul>
+    {% for pl in playlists %}
+      <li>
+        {{ pl.description or "(no description)" }}
+        {% if pl.is_public %}
+          <span style="color: green;">(public)</span>
+        {% else %}
+          <span style="color: gray;">(private)</span>
+        {% endif %}
+        — created {{ pl.date_created }}
+      </li>
+    {% else %}
+      <li>No playlists yet.</li>
+    {% endfor %}
+  </ul> -->
   </div>
 
 </body>

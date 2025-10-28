@@ -48,45 +48,45 @@ engine = create_engine(DATABASEURI)
 # Note that this will probably not work if you already have a table named 'test' in your database, containing meaningful data. This is only an example showing you how to run queries in your database using SQLAlchemy.
 #
 with engine.connect() as conn:
-	create_table_command = """
-	CREATE TABLE IF NOT EXISTS test (
-		id serial,
-		name text
-	)
-	"""
-	res = conn.execute(text(create_table_command))
-	insert_table_command = """INSERT INTO test(name) VALUES ('grace hopper'), ('alan turing'), ('ada lovelace')"""
-	res = conn.execute(text(insert_table_command))
-	# you need to commit for create, insert, update queries to reflect
-	conn.commit()
+    create_table_command = """
+    CREATE TABLE IF NOT EXISTS test (
+        id serial,
+        name text
+    )
+    """
+    res = conn.execute(text(create_table_command))
+    insert_table_command = """INSERT INTO test(name) VALUES ('grace hopper'), ('alan turing'), ('ada lovelace')"""
+    res = conn.execute(text(insert_table_command))
+    # you need to commit for create, insert, update queries to reflect
+    conn.commit()
 
 
 @app.before_request
 def before_request():
-	"""
-	This function is run at the beginning of every web request 
-	(every time you enter an address in the web browser).
-	We use it to setup a database connection that can be used throughout the request.
+    """
+    This function is run at the beginning of every web request 
+    (every time you enter an address in the web browser).
+    We use it to setup a database connection that can be used throughout the request.
 
-	The variable g is globally accessible.
-	"""
-	try:
-		g.conn = engine.connect()
-	except:
-		print("uh oh, problem connecting to database")
-		import traceback; traceback.print_exc()
-		g.conn = None
+    The variable g is globally accessible.
+    """
+    try:
+        g.conn = engine.connect()
+    except:
+        print("uh oh, problem connecting to database")
+        import traceback; traceback.print_exc()
+        g.conn = None
 
 @app.teardown_request
 def teardown_request(exception):
-	"""
-	At the end of the web request, this makes sure to close the database connection.
-	If you don't, the database could run out of memory!
-	"""
-	try:
-		g.conn.close()
-	except Exception as e:
-		pass
+    """
+    At the end of the web request, this makes sure to close the database connection.
+    If you don't, the database could run out of memory!
+    """
+    try:
+        g.conn.close()
+    except Exception as e:
+        pass
 
 
 #
@@ -104,61 +104,61 @@ def teardown_request(exception):
 #
 @app.route('/')
 def index():
-	"""
-	request is a special object that Flask provides to access web request information:
+    """
+    request is a special object that Flask provides to access web request information:
 
-	request.method:   "GET" or "POST"
-	request.form:     if the browser submitted a form, this contains the data in the form
-	request.args:     dictionary of URL arguments, e.g., {a:1, b:2} for http://localhost?a=1&b=2
+    request.method:   "GET" or "POST"
+    request.form:     if the browser submitted a form, this contains the data in the form
+    request.args:     dictionary of URL arguments, e.g., {a:1, b:2} for http://localhost?a=1&b=2
 
-	See its API: https://flask.palletsprojects.com/en/1.1.x/api/#incoming-request-data
-	"""
+    See its API: https://flask.palletsprojects.com/en/1.1.x/api/#incoming-request-data
+    """
 
-	# DEBUG: this is debugging code to see what request looks like
-	print(request.args)
+    # DEBUG: this is debugging code to see what request looks like
+    print(request.args)
 
-	search_query = request.args.get("query", "").strip()
+    search_query = request.args.get("query", "").strip()
 
-	query = """
-		SELECT s.title, ar.name, al.album_name
-		FROM songs s 
-		JOIN artists ar ON s.artist_id = ar.artist_id
-		JOIN albums al ON s.album_id = al.album_id
-	"""
+    query = """
+        SELECT s.title, ar.name, al.album_name
+        FROM songs s 
+        JOIN artists ar ON s.artist_id = ar.artist_id
+        JOIN albums al ON s.album_id = al.album_id
+    """
 
-	#Add filtering if there is a search query - filter by title or artist
-	params = {}
-	if search_query:
-		query += " WHERE s.title ILIKE :search_query OR ar.name ILIKE :search_query"
-		params["search_query"] = f"%{search_query}%"
+    #Add filtering if there is a search query - filter by title or artist
+    params = {}
+    if search_query:
+        query += " WHERE s.title ILIKE :search_query OR ar.name ILIKE :search_query"
+        params["search_query"] = f"%{search_query}%"
 
-	query += " ORDER BY s.title"
+    query += " ORDER BY s.title"
 
-	cursor = g.conn.execute(text(query), params)
-	songs = [{"title": row[0], "artist": row[1], "album": row[2]} for row in cursor]
-	cursor.close()
+    cursor = g.conn.execute(text(query), params)
+    songs = [{"title": row[0], "artist": row[1], "album": row[2]} for row in cursor]
+    cursor.close()
 
-	return render_template("index.html", songs=songs, username=session.get("username"))
+    return render_template("index.html", songs=songs, username=session.get("username"))
 
 # @app.route('/get_all', methods=['GET'])
 # def get_all():
-# 	cursor = g.conn.execute(text('SELECT title FROM songs'))
-# 	songs = [row[0] for row in cursor]
-# 	cursor.close()
-# 	return jsonify({"songs": songs})
+#   cursor = g.conn.execute(text('SELECT title FROM songs'))
+#   songs = [row[0] for row in cursor]
+#   cursor.close()
+#   return jsonify({"songs": songs})
 
 # Example of adding new data to the database
 @app.route('/add', methods=['POST'])
 def add():
-	# accessing form inputs from user
-	name = request.form['name']
-	
-	# passing params in for each variable into query
-	params = {}
-	params["new_name"] = name
-	g.conn.execute(text('INSERT INTO test(name) VALUES (:new_name)'), params)
-	g.conn.commit()
-	return redirect('/')
+    # accessing form inputs from user
+    name = request.form['name']
+    
+    # passing params in for each variable into query
+    params = {}
+    params["new_name"] = name
+    g.conn.execute(text('INSERT INTO test(name) VALUES (:new_name)'), params)
+    g.conn.commit()
+    return redirect('/')
 
 # User log in
 @app.route("/login", methods=["POST"])
@@ -235,29 +235,47 @@ def users():
     cursor.close()
     return render_template("users.html", users_list=users_list)
 
+# Create Playlist
+@app.route("/create_playlist", methods=["POST"])
+def create_playlist():
+    if "user_id" not in session:
+        return abort(403)
+
+    user_id = session["user_id"]
+    description = request.form.get("description", "").strip()
+    is_public = bool(request.form.get("is_public"))
+
+    g.conn.execute(text("""
+        INSERT INTO playlists (user_id, date_created, description, is_public)
+        VALUES (:uid, CURRENT_DATE, :desc, :is_public)
+    """), {"uid": user_id, "desc": description or None, "is_public": is_public})
+    g.conn.commit()
+
+    return ("Playlist created successfully!", 200)
+	
 if __name__ == "__main__":
-	import click
+    import click
 
-	@click.command()
-	@click.option('--debug', is_flag=True)
-	@click.option('--threaded', is_flag=True)
-	@click.argument('HOST', default='0.0.0.0')
-	@click.argument('PORT', default=8111, type=int)
-	def run(debug, threaded, host, port):
-		"""
-		This function handles command line parameters.
-		Run the server using:
+    @click.command()
+    @click.option('--debug', is_flag=True)
+    @click.option('--threaded', is_flag=True)
+    @click.argument('HOST', default='0.0.0.0')
+    @click.argument('PORT', default=8111, type=int)
+    def run(debug, threaded, host, port):
+        """
+        This function handles command line parameters.
+        Run the server using:
 
-			python server.py
+            python server.py
 
-		Show the help text using:
+        Show the help text using:
 
-			python server.py --help
+            python server.py --help
 
-		"""
+        """
 
-		HOST, PORT = host, port
-		print("running on %s:%d" % (HOST, PORT))
-		app.run(host=HOST, port=PORT, debug=debug, threaded=threaded)
+        HOST, PORT = host, port
+        print("running on %s:%d" % (HOST, PORT))
+        app.run(host=HOST, port=PORT, debug=debug, threaded=threaded)
 
 run()
