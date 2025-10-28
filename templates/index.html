@@ -69,7 +69,7 @@
   <div id="playlist">
     <h2>Your Playlists</h2>
      <!-- Create playlists-->
-    {% if session.user_id %}
+    {% if session.get('user_id') %}
     <form id="create-playlist-form">
       <input type="text" name="description" placeholder="New playlist name">
       <label><input type="checkbox" name="is_public"> public</label>
