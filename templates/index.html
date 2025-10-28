@@ -27,6 +27,10 @@
     {% endif %}
   </div>
 
+  <div id="signup">
+    <a href="{{ url_for('users') }}">Sign Up Page</a>
+  </div>
+
   <div id="logout">
     {% if session.username %}
         <p>Logged in as {{ session.username }} | <a href="{{ url_for('logout') }}">Log Out</a></p>
@@ -48,20 +52,6 @@
       </div>
     {% endfor %}
   </div>
-
-<form method="GET" action="">
-  <p>Look up a song by name <input type="text" name="name"> <input type="submit" value="Find"></p>
-</form>
-
-<form method="GET" action="">
-  <p>Look up a song by artist<input type="text" name="name"> <input type="submit" value="Find"></p>
-</form>
-
-<form method="POST" action="/add">
-<p>Add new song <input type="text" name="name"> <input type="submit" value="Add"></p>
-</form>
-
-<a href="{{ url_for('users') }}">Sign Up Page</a>
 
 </body>
 

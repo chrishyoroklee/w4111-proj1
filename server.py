@@ -117,25 +117,28 @@ def index():
 	# DEBUG: this is debugging code to see what request looks like
 	print(request.args)
 
-	query1 = """
+	search_query = request.args.get("query", "").strip()
+
+	query = """
 		SELECT s.title, ar.name, al.album_name
 		FROM songs s 
 		JOIN artists ar ON s.artist_id = ar.artist_id
 		JOIN albums al ON s.album_id = al.album_id
-		ORDER BY s.title
 	"""
-	cursor = g.conn.execute(text(query1))
+
+	#Add filtering if there is a search query - filter by title or artist
+	params = {}
+	if search_query:
+		query += " WHERE s.title ILIKE :search_query OR ar.name ILIKE :search_query"
+		params["search_query"] = f"%{search_query}%"
+
+	query += " ORDER BY s.title"
+
+	cursor = g.conn.execute(text(query), params)
 	songs = [{"title": row[0], "artist": row[1], "album": row[2]} for row in cursor]
 	cursor.close()
 
-	context = {
-		"songs": songs
-	}
-	#
-	# render_template looks in the templates/ folder for files.
-	# for example, the below file reads template/index.html
-	#
-	return render_template("index.html", **context)
+	return render_template("index.html", songs=songs, username=session.get("username"))
 
 # @app.route('/get_all', methods=['GET'])
 # def get_all():
@@ -204,7 +207,7 @@ def logout():
     cursor.close()
 
     return render_template("index.html", songs=songs)
-	
+
 # User sign up
 @app.route("/signup", methods=["POST"])
 def signup():
