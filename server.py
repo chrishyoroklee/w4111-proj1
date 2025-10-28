@@ -138,7 +138,25 @@ def index():
     songs = [{"title": row[0], "artist": row[1], "album": row[2]} for row in cursor]
     cursor.close()
 
-    return render_template("index.html", songs=songs, username=session.get("username"))
+ 
+    # --- Fetch playlists for logged-in user ---
+    user_playlists = []
+    if "user_id" in session:
+        cursor = g.conn.execute(text("""
+            SELECT playlist_id, description, is_public, date_created
+            FROM playlists
+            WHERE user_id = :uid
+            ORDER BY date_created DESC
+        """), {"uid": session["user_id"]})
+        user_playlists = [dict(row) for row in cursor.mappings()]  # use mappings() for dicts
+        cursor.close()
+
+    return render_template(
+        "index.html",
+        songs=songs,
+        playlists=user_playlists,
+        username=session.get("username")
+    )
 
 # @app.route('/get_all', methods=['GET'])
 # def get_all():
@@ -252,7 +270,7 @@ def create_playlist():
     g.conn.commit()
 
     return ("Playlist created successfully!", 200)
-	
+
 if __name__ == "__main__":
     import click
 

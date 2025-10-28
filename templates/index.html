@@ -77,21 +77,21 @@
     </form>
     {% endif %}
  <!-- Display user's playlists-->
-  <!-- <ul>
+  <ul>
     {% for pl in playlists %}
       <li>
         {{ pl.description or "(no description)" }}
         {% if pl.is_public %}
-          <span style="color: green;">(public)</span>
+          <span>(public)</span>
         {% else %}
-          <span style="color: gray;">(private)</span>
+          <span>(private)</span>
         {% endif %}
         — created {{ pl.date_created }}
       </li>
     {% else %}
       <li>No playlists yet.</li>
     {% endfor %}
-  </ul> -->
+  </ul>
   </div>
 
 </body>
