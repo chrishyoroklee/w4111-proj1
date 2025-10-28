@@ -187,6 +187,24 @@ def login():
     else:
         return "User not found. Please sign up first.", 404
 
+# User log out
+@app.route("/logout")
+def logout():
+    session.clear()  # remove all session data
+
+    # Fetch songs again to render the same index.html page
+    cursor = g.conn.execute(text("""
+        SELECT s.title, ar.name AS artist, al.album_name AS album
+        FROM songs s
+        JOIN artists ar ON s.artist_id = ar.artist_id
+        JOIN albums al ON s.album_id = al.album_id
+        ORDER BY s.title
+    """))
+    songs = [{"title": row[0], "artist": row[1], "album": row[2]} for row in cursor]
+    cursor.close()
+
+    return render_template("index.html", songs=songs)
+	
 # User sign up
 @app.route("/signup", methods=["POST"])
 def signup():

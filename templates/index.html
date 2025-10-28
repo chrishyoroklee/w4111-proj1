@@ -19,7 +19,7 @@
         <input type="text" name="username" required>
         <input type="submit" value="Log In">
     </form>
-    
+
     {% if username %}
     <div id="logged-in">
         Logged in as: {{ username }}
@@ -27,6 +27,11 @@
     {% endif %}
   </div>
 
+  <div id="logout">
+    {% if session.username %}
+        <p>Logged in as {{ session.username }} | <a href="{{ url_for('logout') }}">Log Out</a></p>
+    {% endif %}    
+  </div>
   
   <div id="search-bar">
     <form method="GET" action="">
