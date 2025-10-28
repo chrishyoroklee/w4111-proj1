@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Song Database</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+
+  <body>
+
+    <div id="signup">
+        <form method="POST" action="/signup">
+            <label>Username:</label>
+            <input type="text" name="username" required><br>
+            <label>Location:</label>
+            <input type="text" name="location" required><br>
+            <input type="submit" value="Sign Up">    
+        </form>
+    </div>
+
+    <div id="user-list">
+        <h2>All Users</h2>
+        <ul>
+        {% for u in users_list %}
+            <li>{{ u.username }} — {{ u.location }} (joined {{ u.join_date }})</li>
+        {% endfor %}
+        </ul>
+    </div>
+    <a href="{{ url_for('index') }}">Back home</a>
+  </body>
+
+</html>

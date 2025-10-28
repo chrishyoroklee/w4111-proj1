@@ -139,18 +139,6 @@ def index():
 	#
 	return render_template("index.html", **context)
 
-#
-# This is an example of a different path.  You can see it at:
-# 
-#     localhost:8111/another
-#
-# Notice that the function name is another() rather than index()
-# The functions for each app.route need to have different names
-#
-# @app.route('/another')
-# def another():
-# 	return render_template("another.html")
-
 # @app.route('/get_all', methods=['GET'])
 # def get_all():
 # 	cursor = g.conn.execute(text('SELECT title FROM songs'))
@@ -171,6 +159,32 @@ def add():
 	g.conn.commit()
 	return redirect('/')
 
+# User sign up
+@app.route("/signup", methods=["POST"])
+def signup():
+    username = request.form["username"]
+    location = request.form["location"]
+    subscription = "Free"
+
+    g.conn.execute(text("""
+        INSERT INTO users (username, join_date, location, pfp_url, subscription_type, status)
+        VALUES (:username, CURRENT_DATE, :location, NULL, :subscription, TRUE)
+    """), {"username": username, "location": location, "subscription": subscription})
+    g.conn.commit()
+
+    # Fetch updated list of users and render the same page
+    cursor = g.conn.execute(text("SELECT username, join_date, location FROM users")).mappings()
+    users_list = [dict(row) for row in cursor]
+    cursor.close()
+
+    return render_template("users.html", users_list=users_list)
+
+@app.route("/users")
+def users():
+    cursor = g.conn.execute(text("SELECT username, join_date, location FROM users")).mappings()
+    users_list = [dict(row) for row in cursor]
+    cursor.close()
+    return render_template("users.html", users_list=users_list)
 
 @app.route('/login')
 def login():
