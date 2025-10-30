@@ -129,10 +129,10 @@ def index():
         LEFT JOIN genre g ON sg.genre_id = g.genre_id
     """
 
-    #Add filtering if there is a search query - filter by title or artist
+    # Add filtering if there is a search query - filter by title, artist, or genre
     params = {}
     if search_query:
-        query += " WHERE s.title ILIKE :search_query OR ar.name ILIKE :search_query"
+        query += " WHERE s.title ILIKE :search_query OR ar.name ILIKE :search_query OR g.name ILIKE :search_query"
         params["search_query"] = f"%{search_query}%"
 
     # Aggregate requires GROUP BY before ordering
