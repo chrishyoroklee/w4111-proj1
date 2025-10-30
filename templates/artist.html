@@ -7,9 +7,10 @@
   </head>
 
 <body>
+  <div class="container">
   <div class="title1">Artist Page</div>
 
-  <div id="artist-auth">
+  <div id="artist-auth" class="section">
     {% if not session.get('artist_id') %}
       <h2>Artist Login</h2>
       <form id="artist-login-form">
@@ -36,19 +37,19 @@
     {% endif %}
   </div>
 
-  <div id="logout">
+  <div id="logout" class="section">
     {% if session.username %}
         <p>Logged in as {{ session.username }} | <a href="{{ url_for('logout') }}">Log Out</a></p>
     {% endif %}    
   </div>
   
-  <div id="baclk-home">
+  <div id="baclk-home" class="section">
     <a href="{{ url_for('index') }}">Back to Home</a>
   </div>
 
   <!-- Section for artist to add a song (visible when logged in as an artist) -->
   {% if session.get('artist_id') %}
-  <div id="artist-add-song">
+  <div id="artist-add-song" class="section">
     <h2>Add a Song</h2>
     <form id="artist-add-song-form">
       <label>Title:</label>
@@ -69,6 +70,8 @@
     </form>
   </div>
   {% endif %}
+
+  </div> <!-- .container -->
 
 </body>
 
