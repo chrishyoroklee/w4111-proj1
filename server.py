@@ -340,6 +340,33 @@ def add_to_playlist():
             pass
         return f"Error adding to playlist: {str(e)}", 500
 
+
+@app.route('/audio_features')
+def audio_features():
+    """Return JSON audio features for a song_id passed as query param `song_id`.
+    Example: /audio_features?song_id=123
+    """
+    song_id = request.args.get('song_id')
+    if not song_id:
+        return "song_id required", 400
+
+    try:
+        cursor = g.conn.execute(text("SELECT song_id, song_key, duration, explicit, tempo, danceability, valence, energy FROM audio_features WHERE song_id = :sid"), {"sid": song_id})
+        row = cursor.fetchone()
+        cursor.close()
+        if not row:
+            return "Audio features not found", 404
+
+        # Use mapping for nicer keys
+        cursor = g.conn.execute(text("SELECT song_id, song_key, duration, explicit, tempo, danceability, valence, energy FROM audio_features WHERE song_id = :sid"), {"sid": song_id})
+        data = dict(cursor.mappings().first()) if hasattr(cursor, 'mappings') else dict(row)
+        cursor.close()
+        return jsonify(data)
+    except Exception as e:
+        print(f"Audio features error: {e}")
+        import traceback; traceback.print_exc()
+        return f"Error fetching audio features: {str(e)}", 500
+
 # Create Playlist
 @app.route("/create_playlist", methods=["POST"])
 def create_playlist():

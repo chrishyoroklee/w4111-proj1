@@ -90,4 +90,41 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   });
+
+  // Handler for audio features button: fetch features and show a simple popup
+  const afButtons = document.querySelectorAll('.audio-features-btn');
+  afButtons.forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const songId = btn.dataset.songId;
+      if (!songId) {
+        alert('Song id not found');
+        return;
+      }
+
+      try {
+        const resp = await fetch(`/audio_features?song_id=${encodeURIComponent(songId)}`);
+        if (!resp.ok) {
+          const text = await resp.text();
+          alert('Failed to load audio features' + (text ? '\n' + text : ''));
+          return;
+        }
+        const data = await resp.json();
+
+        // Format a small summary for the user
+        const parts = [];
+        if (data.song_key !== undefined) parts.push(`Key: ${data.song_key}`);
+        if (data.duration !== undefined) parts.push(`Duration: ${Math.round(data.duration)} ms`);
+        if (data.tempo !== undefined) parts.push(`Tempo: ${data.tempo}`);
+        if (data.explicit !== undefined) parts.push(`Explicit: ${data.explicit ? 'Yes' : 'No'}`);
+        if (data.danceability !== undefined) parts.push(`Danceability: ${data.danceability}`);
+        if (data.valence !== undefined) parts.push(`Valence: ${data.valence}`);
+        if (data.energy !== undefined) parts.push(`Energy: ${data.energy}`);
+
+        alert('Audio features:\n' + parts.join('\n'));
+      } catch (err) {
+        console.error('Audio features fetch error', err);
+        alert('Error fetching audio features');
+      }
+    });
+  });
 });
