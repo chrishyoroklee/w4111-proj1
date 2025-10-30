@@ -14,11 +14,16 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         if (response.ok) {
-          const message = await response.text();
-          alert("✅ " + message);
+          // The server redirects after creating a playlist, which fetch() will
+          // follow and return the final HTML. Instead of showing that HTML in
+          // an alert, show a simple success message and reload to display the
+          // new playlists.
+          alert("✅ Playlist created.");
           location.reload(); // refresh to show new playlists
         } else {
-          alert("❌ Failed to create playlist.");
+          // On error, read the response body (if any) and show it to the user.
+          const errText = await response.text();
+          alert("❌ Failed to create playlist." + (errText ? '\n' + errText : ''));
         }
       } catch (error) {
         console.error("Error:", error);
