@@ -12,6 +12,7 @@ import os
 # accessible as a variable in index.html:
 from sqlalchemy import *
 from sqlalchemy.pool import NullPool
+from sqlalchemy.exc import IntegrityError
 from flask import Flask, request, render_template, g, redirect, Response, abort, jsonify, session
 
 tmpl_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates')
@@ -442,57 +443,71 @@ def artist_signup():
 
 @app.route('/artist_add_song', methods=['POST'])
 def artist_add_song():
+    if 'artist_id' not in session:
+        return 'Artist must be logged in', 403
+
+    data = request.get_json() or request.form
+    title = data.get('title', '').strip()
+    release_date = data.get('release_date')
+    track_num = data.get('track_num')
+    album_name = data.get('album_name', '').strip()
+    album_release_date = data.get('album_release_date')
+    album_type = data.get('album_type') or None
+    cover_url = data.get('cover_url') or None
+
+    if not title or not release_date or not track_num or not album_name or not album_release_date:
+        return 'Missing required song/album fields', 400
+
     try:
-        if 'artist_id' not in session:
-            return 'Artist must be logged in', 403
+        track_num = int(track_num)
+        if track_num <= 0:
+            return 'track_num must be > 0', 400
+    except ValueError:
+        return 'track_num must be an integer', 400
 
-        data = request.get_json() or request.form
-        title = data.get('title', '').strip()
-        release_date = data.get('release_date')
-        track_num = data.get('track_num')
-        album_name = data.get('album_name', '').strip()
-        album_release_date = data.get('album_release_date')
-        album_type = data.get('album_type') or None
-        cover_url = data.get('cover_url') or None
+    try:
+        # Find album
+        result = g.conn.execute(
+            text("SELECT album_id FROM albums WHERE album_name = :name AND release_date = :rdate"),
+            {"name": album_name, "rdate": album_release_date}
+        ).fetchone()
 
-        if not title or not release_date or not track_num or not album_name or not album_release_date:
-            return 'Missing required song/album fields', 400
-
-        # Ensure track_num is integer
-        try:
-            track_num = int(track_num)
-            if track_num <= 0:
-                return 'track_num must be > 0', 400
-        except:
-            return 'track_num must be an integer', 400
-
-        # Find or create album (match by name + release_date)
-        cursor = g.conn.execute(text('SELECT album_id FROM albums WHERE album_name = :aname AND release_date = :rdate'), {'aname': album_name, 'rdate': album_release_date})
-        row = cursor.fetchone()
-        cursor.close()
-        if row:
-            album_id = row[0]
+        if result:
+            album_id = result[0]
         else:
-            ins = g.conn.execute(text('INSERT INTO albums (album_name, release_date, album_type, cover_url) VALUES (:aname, :rdate, :atype, :curl) RETURNING album_id'), {'aname': album_name, 'rdate': album_release_date, 'atype': album_type, 'curl': cover_url})
-            album_id = ins.fetchone()[0]
-            ins.close()
+            # Insert album (auto ID)
+            album_id = g.conn.execute(
+                text("""
+                    INSERT INTO albums (album_name, release_date, album_type, cover_url)
+                    VALUES (:name, :rdate, :type, :cover)
+                    RETURNING album_id
+                """),
+                {"name": album_name, "rdate": album_release_date, "type": album_type, "cover": cover_url}
+            ).fetchone()[0]
 
-        # Insert song
-        ins_song = g.conn.execute(text('INSERT INTO songs (title, release_date, track_num, album_id, artist_id) VALUES (:title, :rdate, :tnum, :aid, :arid) RETURNING song_id'), {'title': title, 'rdate': release_date, 'tnum': track_num, 'aid': album_id, 'arid': session['artist_id']})
-        song_id = ins_song.fetchone()[0]
-        ins_song.close()
+        # Insert song (auto ID)
+        song_id = g.conn.execute(
+            text("""
+                INSERT INTO songs (title, release_date, track_num, album_id, artist_id)
+                VALUES (:title, :rdate, :tnum, :aid, :arid)
+                RETURNING song_id
+            """),
+            {
+                "title": title,
+                "rdate": release_date,
+                "tnum": track_num,
+                "aid": album_id,
+                "arid": session['artist_id']
+            }
+        ).fetchone()[0]
+
         g.conn.commit()
+        return jsonify({"status": "ok", "song_id": song_id})
 
-        return jsonify({'status': 'ok', 'song_id': song_id})
     except Exception as e:
-        print(f'Artist add song error: {e}')
-        import traceback; traceback.print_exc()
-        try:
-            g.conn.rollback()
-        except:
-            pass
-        # Provide a reasonable error if constraint violated
-        return f'Error adding song: {str(e)}', 500
+        g.conn.rollback()
+        print("Artist add song error:", e)
+        return f"Error: {e}", 500
 
 
 @app.route('/artist_logout')
