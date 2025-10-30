@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Artist Page</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+  </head>
+
+<body>
+  <div class="title1">Artist Page</div>
+
+  <div id="artist-auth">
+    {% if not session.get('artist_id') %}
+      <h2>Artist Login</h2>
+      <form id="artist-login-form">
+          <label>Artist name:</label>
+          <input type="text" name="artist_name" required>
+          <input type="submit" value="Log In">
+      </form>
+
+      <h2>Artist Sign Up</h2>
+      <form id="artist-signup-form">
+        <label>Artist name:</label>
+        <input type="text" name="artist_name" required>
+        <label>Bio:</label>
+        <textarea name="bio" rows="3"></textarea>
+        <label>Profile URL (optional):</label>
+        <input type="text" name="pfp_url">
+        <input type="submit" value="Sign Up">
+      </form>
+    {% else %}
+      <div id="artist-logged-in">
+          <p>Logged in as artist: <strong>{{ session.artist_name }}</strong></p>
+          <p><a href="{{ url_for('artist_logout') }}">Log out as artist</a></p>
+      </div>
+    {% endif %}
+  </div>
+
+  <div id="logout">
+    {% if session.username %}
+        <p>Logged in as {{ session.username }} | <a href="{{ url_for('logout') }}">Log Out</a></p>
+    {% endif %}    
+  </div>
+  
+  <div id="baclk-home">
+    <a href="{{ url_for('index') }}">Back to Home</a>
+  </div>
+
+  <!-- Section for artist to add a song (visible when logged in as an artist) -->
+  {% if session.get('artist_id') %}
+  <div id="artist-add-song">
+    <h2>Add a Song</h2>
+    <form id="artist-add-song-form">
+      <label>Title:</label>
+      <input type="text" name="title" required>
+      <label>Release date (YYYY-MM-DD):</label>
+      <input type="date" name="release_date" required>
+      <label>Track number:</label>
+      <input type="number" name="track_num" min="1" required>
+      <label>Album name:</label>
+      <input type="text" name="album_name" required>
+      <label>Album release date:</label>
+      <input type="date" name="album_release_date" required>
+      <label>Album type (optional):</label>
+      <input type="text" name="album_type">
+      <label>Album cover URL (optional):</label>
+      <input type="text" name="cover_url">
+      <input type="submit" value="Add Song">
+    </form>
+  </div>
+  {% endif %}
+
+</body>
+
+
+</html>

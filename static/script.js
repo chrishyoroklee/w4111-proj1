@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const response = await fetch("/create_playlist", {
           method: "POST",
           body: formData,
+          credentials: 'same-origin'
         });
 
         if (response.ok) {
@@ -73,6 +74,7 @@ document.addEventListener("DOMContentLoaded", () => {
       try {
         const response = await fetch('/add_to_playlist', {
           method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ playlist_id: playlist.playlist_id, song_id: songId })
         });
@@ -127,4 +129,86 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   });
+
+  // Artist login form handler
+  const artistLoginForm = document.getElementById('artist-login-form');
+  if (artistLoginForm) {
+    artistLoginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(artistLoginForm);
+      const payload = { artist_name: formData.get('artist_name') };
+      try {
+  const resp = await fetch('/artist_login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (resp.ok) {
+          alert('✅ Artist logged in');
+          location.reload();
+        } else {
+          const txt = await resp.text();
+          alert('❌ ' + txt);
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Error logging in');
+      }
+    });
+  }
+
+  // Artist signup form handler
+  const artistSignupForm = document.getElementById('artist-signup-form');
+  if (artistSignupForm) {
+    artistSignupForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(artistSignupForm);
+      const payload = {
+        artist_name: formData.get('artist_name'),
+        bio: formData.get('bio'),
+        pfp_url: formData.get('pfp_url')
+      };
+      try {
+  const resp = await fetch('/artist_signup', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (resp.ok) {
+          alert('✅ Artist created and logged in');
+          location.reload();
+        } else {
+          const txt = await resp.text();
+          alert('❌ ' + txt);
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Error signing up');
+      }
+    });
+  }
+
+  // Artist add song handler
+  const artistAddSongForm = document.getElementById('artist-add-song-form');
+  if (artistAddSongForm) {
+    artistAddSongForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(artistAddSongForm);
+      const payload = {
+        title: formData.get('title'),
+        release_date: formData.get('release_date'),
+        track_num: formData.get('track_num'),
+        album_name: formData.get('album_name'),
+        album_release_date: formData.get('album_release_date'),
+        album_type: formData.get('album_type'),
+        cover_url: formData.get('cover_url')
+      };
+      try {
+  const resp = await fetch('/artist_add_song', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (resp.ok) {
+          const data = await resp.json();
+          alert('✅ Song added (id: ' + data.song_id + ')');
+          location.reload();
+        } else {
+          const txt = await resp.text();
+          alert('❌ ' + txt);
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Error adding song');
+      }
+    });
+  }
 });

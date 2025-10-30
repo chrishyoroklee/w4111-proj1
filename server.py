@@ -367,6 +367,141 @@ def audio_features():
         import traceback; traceback.print_exc()
         return f"Error fetching audio features: {str(e)}", 500
 
+
+@app.route('/artist')
+def artist_page():
+    # Render artist page. session may contain artist_name and artist_id
+    return render_template('artist.html', username=session.get('username'))
+
+
+@app.route('/artist_login', methods=['POST'])
+def artist_login():
+    try:
+        # Accept either form data or JSON
+        artist_name = None
+        if request.is_json:
+            artist_name = request.get_json().get('artist_name', '').strip()
+        else:
+            artist_name = request.form.get('artist_name', '').strip()
+
+        if not artist_name:
+            return 'Artist name required', 400
+
+        cursor = g.conn.execute(text('SELECT artist_id FROM artists WHERE name = :name'), {'name': artist_name})
+        row = cursor.fetchone()
+        cursor.close()
+        if row:
+            session['artist_id'] = row[0]
+            session['artist_name'] = artist_name
+            return jsonify({'status': 'ok', 'artist_id': row[0]})
+        else:
+            return 'Artist not found', 404
+    except Exception as e:
+        print(f'Artist login error: {e}')
+        import traceback; traceback.print_exc()
+        return f'Artist login error: {str(e)}', 500
+
+
+@app.route('/artist_signup', methods=['POST'])
+def artist_signup():
+    try:
+        data = request.get_json() if request.is_json else request.form
+        name = data.get('artist_name', '').strip()
+        bio = data.get('bio', '').strip() if data.get('bio') else ''
+        pfp_url = data.get('pfp_url', '').strip() if data.get('pfp_url') else None
+
+        if not name:
+            return 'Artist name required', 400
+
+        # Insert artist and return id
+        # Some DB schemas don't auto-generate primary keys. Use a safe
+        # INSERT that computes the next id if artist_id is not auto-assigned.
+        res = g.conn.execute(text(
+            """
+            INSERT INTO artists (artist_id, name, bio, pfp_url)
+            VALUES ((SELECT COALESCE(MAX(artist_id), 0) + 1 FROM artists), :name, :bio, :pfp)
+            RETURNING artist_id
+            """
+        ), {'name': name, 'bio': bio or '', 'pfp': pfp_url})
+        new_id = res.fetchone()[0]
+        res.close()
+        g.conn.commit()
+
+        session['artist_id'] = new_id
+        session['artist_name'] = name
+        return jsonify({'status': 'ok', 'artist_id': new_id})
+    except Exception as e:
+        print(f'Artist signup error: {e}')
+        import traceback; traceback.print_exc()
+        try:
+            g.conn.rollback()
+        except:
+            pass
+        return f'Error creating artist: {str(e)}', 500
+
+
+@app.route('/artist_add_song', methods=['POST'])
+def artist_add_song():
+    try:
+        if 'artist_id' not in session:
+            return 'Artist must be logged in', 403
+
+        data = request.get_json() or request.form
+        title = data.get('title', '').strip()
+        release_date = data.get('release_date')
+        track_num = data.get('track_num')
+        album_name = data.get('album_name', '').strip()
+        album_release_date = data.get('album_release_date')
+        album_type = data.get('album_type') or None
+        cover_url = data.get('cover_url') or None
+
+        if not title or not release_date or not track_num or not album_name or not album_release_date:
+            return 'Missing required song/album fields', 400
+
+        # Ensure track_num is integer
+        try:
+            track_num = int(track_num)
+            if track_num <= 0:
+                return 'track_num must be > 0', 400
+        except:
+            return 'track_num must be an integer', 400
+
+        # Find or create album (match by name + release_date)
+        cursor = g.conn.execute(text('SELECT album_id FROM albums WHERE album_name = :aname AND release_date = :rdate'), {'aname': album_name, 'rdate': album_release_date})
+        row = cursor.fetchone()
+        cursor.close()
+        if row:
+            album_id = row[0]
+        else:
+            ins = g.conn.execute(text('INSERT INTO albums (album_name, release_date, album_type, cover_url) VALUES (:aname, :rdate, :atype, :curl) RETURNING album_id'), {'aname': album_name, 'rdate': album_release_date, 'atype': album_type, 'curl': cover_url})
+            album_id = ins.fetchone()[0]
+            ins.close()
+
+        # Insert song
+        ins_song = g.conn.execute(text('INSERT INTO songs (title, release_date, track_num, album_id, artist_id) VALUES (:title, :rdate, :tnum, :aid, :arid) RETURNING song_id'), {'title': title, 'rdate': release_date, 'tnum': track_num, 'aid': album_id, 'arid': session['artist_id']})
+        song_id = ins_song.fetchone()[0]
+        ins_song.close()
+        g.conn.commit()
+
+        return jsonify({'status': 'ok', 'song_id': song_id})
+    except Exception as e:
+        print(f'Artist add song error: {e}')
+        import traceback; traceback.print_exc()
+        try:
+            g.conn.rollback()
+        except:
+            pass
+        # Provide a reasonable error if constraint violated
+        return f'Error adding song: {str(e)}', 500
+
+
+@app.route('/artist_logout')
+def artist_logout():
+    # Clear only artist-related session keys (leave normal user session intact)
+    session.pop('artist_id', None)
+    session.pop('artist_name', None)
+    return redirect('/artist')
+
 # Create Playlist
 @app.route("/create_playlist", methods=["POST"])
 def create_playlist():
