@@ -120,10 +120,13 @@ def index():
     search_query = request.args.get("query", "").strip()
 
     query = """
-        SELECT s.title, ar.name, al.album_name
-        FROM songs s 
+        SELECT s.song_id, s.title, ar.name AS artist, al.album_name,
+               COALESCE(string_agg(g.name, ', '), '') AS genre
+        FROM songs s
         JOIN artists ar ON s.artist_id = ar.artist_id
         JOIN albums al ON s.album_id = al.album_id
+        LEFT JOIN song_genres sg ON s.song_id = sg.song_id
+        LEFT JOIN genre g ON sg.genre_id = g.genre_id
     """
 
     #Add filtering if there is a search query - filter by title or artist
@@ -132,10 +135,13 @@ def index():
         query += " WHERE s.title ILIKE :search_query OR ar.name ILIKE :search_query"
         params["search_query"] = f"%{search_query}%"
 
+    # Aggregate requires GROUP BY before ordering
+    query += " GROUP BY s.song_id, s.title, ar.name, al.album_name"
     query += " ORDER BY s.title"
 
     cursor = g.conn.execute(text(query), params)
-    songs = [{"title": row[0], "artist": row[1], "album": row[2]} for row in cursor]
+    # Use mappings() to get dict-like rows so templates can access fields by name
+    songs = [dict(row) for row in cursor.mappings()]
     cursor.close()
 
  

@@ -50,7 +50,7 @@
   <div class="song-list">
     {% for song in songs %}
       <div class="song-item">
-        <span class="song-info">{{ song.title }} — {{ song.artist }} - {{ song.album }}</span>
+  <span class="song-info">{{ song.title }} — {{ song.artist }} - {{ song.album }} {% if song.genre %}(<em>{{ song.genre }}</em>){% endif %}</span>
         <button type="button" class="song-btn">Add to playlist</button>
       </div>
     {% endfor %}
