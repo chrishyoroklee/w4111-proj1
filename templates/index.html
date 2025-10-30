@@ -51,7 +51,7 @@
     {% for song in songs %}
       <div class="song-item">
   <span class="song-info">{{ song.title }} — {{ song.artist }} - {{ song.album }} {% if song.genre %}(<em>{{ song.genre }}</em>){% endif %}</span>
-        <button type="button" class="song-btn">Add to playlist</button>
+        <button type="button" class="song-btn" data-song-id="{{ song.song_id }}">Add to playlist</button>
       </div>
     {% endfor %}
   </div>
@@ -66,7 +66,7 @@
     {% endif %}
   </div>
 
-  <div id="playlist">
+  <div id="playlist" data-playlists='{{ playlists | tojson | safe }}'>
     <h2>Your Playlists</h2>
      <!-- Create playlists-->
     {% if session.get('user_id') %}

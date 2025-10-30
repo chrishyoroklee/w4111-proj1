@@ -277,6 +277,53 @@ def users():
         print(f"Users error: {e}")
         return f"Error loading users: {str(e)}", 500
 
+
+@app.route("/add_to_playlist", methods=["POST"])
+def add_to_playlist():
+    try:
+        if "user_id" not in session:
+            return "Must be logged in", 403
+
+        data = request.get_json() or {}
+        playlist_id = data.get("playlist_id")
+        song_id = data.get("song_id")
+
+        if not playlist_id or not song_id:
+            return "playlist_id and song_id required", 400
+
+        # Ensure playlist belongs to the logged-in user
+        cursor = g.conn.execute(text("SELECT user_id FROM playlists WHERE playlist_id = :pid"), {"pid": playlist_id})
+        row = cursor.fetchone()
+        cursor.close()
+        if not row or row[0] != session["user_id"]:
+            return "Playlist not found or not owned by user", 403
+
+        # Check if song already in playlist
+        cursor = g.conn.execute(text("SELECT 1 FROM playlist_songs WHERE playlist_id = :pid AND song_id = :sid"), {"pid": playlist_id, "sid": song_id})
+        if cursor.fetchone():
+            cursor.close()
+            return "Song already in playlist", 409
+        cursor.close()
+
+        # Determine next position
+        cursor = g.conn.execute(text("SELECT COALESCE(MAX(position), 0) + 1 FROM playlist_songs WHERE playlist_id = :pid"), {"pid": playlist_id})
+        pos = cursor.fetchone()[0]
+        cursor.close()
+
+        g.conn.execute(text("INSERT INTO playlist_songs (playlist_id, song_id, position) VALUES (:pid, :sid, :pos)"), {"pid": playlist_id, "sid": song_id, "pos": pos})
+        g.conn.commit()
+
+        return "Added to playlist", 200
+
+    except Exception as e:
+        print(f"Add to playlist error: {e}")
+        import traceback; traceback.print_exc()
+        try:
+            g.conn.rollback()
+        except:
+            pass
+        return f"Error adding to playlist: {str(e)}", 500
+
 # Create Playlist
 @app.route("/create_playlist", methods=["POST"])
 def create_playlist():
