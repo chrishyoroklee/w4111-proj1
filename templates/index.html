@@ -87,6 +87,16 @@
           <span>(private)</span>
         {% endif %}
         — created {{ pl.date_created }}
+        <!-- Songs in this playlist -->
+        <ul class="playlist-songs">
+          {% if pl.songs and pl.songs|length > 0 %}
+            {% for s in pl.songs %}
+              <li>{{ s.position }}. {{ s.title }} — {{ s.artist or '(unknown artist)' }} - {{ s.album_name or '(unknown album)' }}</li>
+            {% endfor %}
+          {% else %}
+            <li><em>No songs in this playlist.</em></li>
+          {% endif %}
+        </ul>
       </li>
     {% else %}
       <li>No playlists yet.</li>

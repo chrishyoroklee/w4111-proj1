@@ -157,6 +157,22 @@ def index():
         user_playlists = [dict(row) for row in cursor.mappings()]  # use mappings() for dicts
         cursor.close()
 
+        # For each playlist, fetch its songs (position ordered)
+        for pl in user_playlists:
+            pid = pl.get("playlist_id")
+            song_cursor = g.conn.execute(text("""
+                SELECT ps.position, s.song_id, s.title, ar.name AS artist, al.album_name
+                FROM playlist_songs ps
+                JOIN songs s ON ps.song_id = s.song_id
+                LEFT JOIN artists ar ON s.artist_id = ar.artist_id
+                LEFT JOIN albums al ON s.album_id = al.album_id
+                WHERE ps.playlist_id = :pid
+                ORDER BY ps.position
+            """), {"pid": pid})
+            pl_songs = [dict(r) for r in song_cursor.mappings()]
+            song_cursor.close()
+            pl["songs"] = pl_songs
+
     return render_template(
         "index.html",
         songs=songs,
