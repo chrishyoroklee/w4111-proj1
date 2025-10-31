@@ -121,7 +121,7 @@ def index():
     search_query = request.args.get("query", "").strip()
 
     query = """
-        SELECT s.song_id, s.title, ar.name AS artist, al.album_name,
+    SELECT s.song_id, s.title, ar.name AS artist, al.album_name AS album,
                COALESCE(string_agg(g.name, ', '), '') AS genre
         FROM songs s
         JOIN artists ar ON s.artist_id = ar.artist_id
@@ -133,7 +133,7 @@ def index():
     # Add filtering if there is a search query - filter by title, artist, or genre
     params = {}
     if search_query:
-        query += " WHERE s.title ILIKE :search_query OR ar.name ILIKE :search_query OR g.name ILIKE :search_query"
+        query += " WHERE s.title ILIKE :search_query OR ar.name ILIKE :search_query OR g.name ILIKE :search_query OR al.album_name ILIKE :search_query"
         params["search_query"] = f"%{search_query}%"
 
     # Aggregate requires GROUP BY before ordering
