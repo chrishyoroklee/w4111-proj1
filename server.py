@@ -33,9 +33,12 @@ app.secret_key = "secret_key"
 #     DATABASEURI = "postgresql://ab1234:123123@34.139.8.30/proj1part2"
 #
 # Modify these with your own credentials you received from TA!
-DATABASE_USERNAME = "hl3838"
-DATABASE_PASSWRD = "team50"
-DATABASE_HOST = "34.139.8.30"
+# Credentials come from environment variables so they are never committed:
+#     export DATABASE_USERNAME=your_uni
+#     export DATABASE_PASSWORD=your_password
+DATABASE_USERNAME = os.environ.get("DATABASE_USERNAME", "")
+DATABASE_PASSWRD = os.environ.get("DATABASE_PASSWORD", "")
+DATABASE_HOST = os.environ.get("DATABASE_HOST", "34.139.8.30")
 DATABASEURI = f"postgresql://{DATABASE_USERNAME}:{DATABASE_PASSWRD}@{DATABASE_HOST}/proj1part2"
 
 
